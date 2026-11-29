@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.margin/
+.env
+*.sqlite*
+.DS_Store
