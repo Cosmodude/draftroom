@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { openStore, dataDir } from './store.mjs';
+import { accessRoutes } from './access-routes.mjs';
 import { seed } from './seed.mjs';
 import { checkLocally } from './local-model.mjs';
 const store = openStore(); seed(store);
@@ -20,6 +21,7 @@ app.use((req,res,next) => {
   next();
 });
 app.use(express.json({limit:'12mb'}));
+app.use('/api/access', accessRoutes(store, dataDir));
 app.get('/api/status', (req,res)=>res.json({localModel:process.env.MARGIN_OLLAMA_MODEL || null, mode:'local', mcp:true}));
 app.get('/api/documents',(req,res)=>res.json(store.list()));
 app.post('/api/documents',(req,res)=>res.status(201).json(store.create(req.body)));

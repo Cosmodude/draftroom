@@ -4,7 +4,7 @@ Browser (React + Tiptap + KaTeX) → same-origin Express server → SQLite + loc
 
 Local MCP client → stdio MCP server → the same SQLite database. The MCP tool surface supports creating documents, reading papers/evidence, searching evidence, editing with optimistic revision checks, and creating comments. Authoring tools require an explicit authoring task; review instructions use comment tools. The connection grants authoring access and does not sandbox an agent that separately has filesystem access.
 
-Remote native MCP client → TLS + network/Host/Origin checks + per-request bearer token → separate stateless Streamable HTTP listener → the same tool factory and SQLite database. Each request gets its own MCP server/transport. Editor, REST, and asset routes are absent on this listener. Static tokens are workspace-wide, not per-document or OAuth credentials.
+Remote native MCP client → TLS + network/Host/Origin checks + per-request bearer token → separate stateless Streamable HTTP listener → the same tool factory and SQLite database. Each request gets its own MCP server/transport. Editor, REST, and asset routes are absent on this listener. Access grants carry read/review/author permissions and optional document scope. Only token hashes are persisted in a separate local access database. Expiry, revocation, and the global access gate are checked on every request and before tool execution. Local renewal changes the secret; no permanent refresh token is issued. These are manually provisioned credentials, not OAuth credentials.
 
 Optional checker → installed Ollama CLI → loopback Ollama daemon → JSON findings → the same review validator used by HTTP and MCP.
 
@@ -15,3 +15,5 @@ Evidence retrieval currently ranks document-level lexical overlap. It makes no e
 Runtime frontend requests are same-origin. The server rejects unexpected Host and Origin headers, has no permissive CORS, and uses a restrictive CSP. Images must be local raster uploads with checked signatures. This is a loopback-first, single-user app; authentication is a prerequisite for shared hosting.
 
 No user data, database, runtime model output, screenshots of personal notes, or keys belong in Git. The checked-in example content is synthetic.
+
+Access management routes exist only on the editor and require a loopback socket. Settings are read dynamically by the remote listener, so disabling access, changing networks, revoking or renewing credentials takes effect without restarting it. Locally launched stdio agents retain local authoring permissions.

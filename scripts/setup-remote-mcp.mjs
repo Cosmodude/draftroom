@@ -1,25 +1,21 @@
-import { randomBytes, X509Certificate } from 'node:crypto';
+import { X509Certificate } from 'node:crypto';
 import { mkdirSync, existsSync, readFileSync, writeFileSync, chmodSync, renameSync } from 'node:fs';
 import { networkInterfaces, hostname } from 'node:os';
 import { resolve, join } from 'node:path';
+import { openAccessStore } from '../server/remote-access.mjs';
 import { execFileSync } from 'node:child_process';
 
 const dataDir = resolve(process.env.MARGIN_DATA_DIR || '.margin');
 const dir = join(dataDir, 'remote');
 mkdirSync(dir, { recursive: true, mode: 0o700 });
 chmodSync(dir, 0o700);
-const tokenFile = join(dir, 'token');
-if (!existsSync(tokenFile) || process.argv.includes('--rotate-token')) {
-  const temp = join(dir, `token-${process.pid}.tmp`);
-  writeFileSync(temp, `${randomBytes(32).toString('base64url')}\n`, { flag: 'wx', mode: 0o600 });
-  renameSync(temp, tokenFile);
-}
-chmodSync(tokenFile, 0o600);
+if (process.argv.includes('--rotate-token')) throw new Error('Renew individual tokens in local Access settings. Legacy permanent tokens are no longer accepted.');
 const configPath = join(dir, 'config.json');
 if (existsSync(configPath) && !process.argv.includes('--renew-cert')) {
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
-  console.log(`Configured endpoint: ${config.url}\nToken: ${tokenFile}\nCertificate: ${config.tlsCert}`);
-  console.log(process.argv.includes('--rotate-token') ? 'Token rotated. New requests require the new token immediately.' : 'Existing credentials preserved.');
+  const access = openAccessStore(dataDir,{defaultNetworks:config.allowedClientCidrs}); access.close();
+  console.log(`Configured endpoint: ${config.url}\nCertificate: ${config.tlsCert}`);
+  console.log('Access settings preserved. Create expiring tokens in the local editor.');
   process.exit(0);
 }
 const ips = [...new Set(Object.entries(networkInterfaces()).filter(([name]) => !/^(utun|awdl|llw)/.test(name)).flatMap(([,addresses]) => addresses).filter(a => !a.internal && a.family === 'IPv4').map(a => a.address))];
@@ -39,6 +35,7 @@ chmodSync(tlsKey, 0o600);
 // The certificate is public; never copy server-key.pem to a client.
 chmodSync(tlsCert, 0o644);
 const localNetworks = Object.values(networkInterfaces()).flat().filter(a => !a.internal && a.family === 'IPv4' && addresses.includes(a.address)).map(a => a.cidr);
-const config = { allowedClientCidrs: ['127.0.0.1/32', ...new Set(localNetworks)], listenHost: '0.0.0.0', port, url: `https://${host}:${port}/mcp`, allowedHosts: [...names,...addresses].map(h=>`${h}:${port}`), allowedOrigins: [], tokenFile, tlsKey, tlsCert };
+const config = { allowedClientCidrs: ['127.0.0.1/32', ...new Set(localNetworks)], listenHost: '0.0.0.0', port, url: `https://${host}:${port}/mcp`, allowedHosts: [...names,...addresses].map(h=>`${h}:${port}`), allowedOrigins: [], tlsKey, tlsCert };
 writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });
-console.log(`Configured endpoint: ${config.url}\nToken: ${tokenFile}\nPublic certificate: ${tlsCert}\nCertificate SHA-256: ${new X509Certificate(readFileSync(tlsCert)).fingerprint256}\nStart: npm run mcp:http`);
+const access = openAccessStore(dataDir,{defaultNetworks:config.allowedClientCidrs}); access.close();
+console.log(`Configured endpoint: ${config.url}\nPublic certificate: ${tlsCert}\nCertificate SHA-256: ${new X509Certificate(readFileSync(tlsCert)).fingerprint256}\nStart: npm run mcp:http`);

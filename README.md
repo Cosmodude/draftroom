@@ -62,9 +62,9 @@ The MCP integration follows the [official SDK](https://ts.sdk.modelcontextprotoc
 
 ## Remote agents (editor stays local)
 
-An authenticated **HTTPS Streamable HTTP MCP** listener is available separately from the editor. Run `npm run mcp:setup` to generate local credentials, then `npm run mcp:http` to start it on port 4311. Remote clients need the bearer token, certificate trust, and an allowed network address. The editor remains on loopback port 4310; none of its routes are exposed by the MCP listener.
+An authenticated **HTTPS Streamable HTTP MCP** listener is available separately from the editor. Run `npm run mcp:setup` to generate local credentials, then `npm run mcp:http` to start it on port 4311. Remote clients need an unexpired scoped token, certificate trust, and an allowed network address. Open **Access & local settings** to choose permissions, document scope, lifetime, and allowed networks. Remote access starts disabled. Tokens default to 24 hours (maximum 30 days); renewal is local, replaces the secret, and invalidates the old token. Legacy permanent tokens are rejected. The editor remains on loopback port 4310; none of its routes are exposed by the MCP listener.
 
-See [remote connection setup](docs/remote-mcp.md) for client configuration, token rotation, and network limits. This is static-token authentication for clients with custom-header support, not an OAuth login integration.
+See [remote connection setup](docs/remote-mcp.md) for client configuration, token rotation, and network limits. This is expiring-token authentication for clients with custom-header support, not an OAuth login integration.
 
 ## Optional local inference
 

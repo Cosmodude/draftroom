@@ -1,38 +1,25 @@
 import express from 'express';
-import { BlockList, isIP } from 'node:net';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
+import { networkList } from './remote-access.mjs';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { createMcpServer } from './mcp-tools.mjs';
 
-const digest = value => createHash('sha256').update(value).digest();
-export function validateToken(token) {
-  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43,256}$/.test(token)) {
-    throw new Error('MCP token must be 43–256 base64url characters. Run npm run mcp:setup.');
-  }
-  return token;
-}
-
 // A separate app: deliberately no editor, files, or /api routes here.
-export function createMcpHttpApp({ store, getToken, allowedHosts, allowedOrigins = [], allowedClientCidrs = ['127.0.0.1/32'] }) {
+export function createMcpHttpApp({ store, access, allowedHosts, allowedOrigins = [] }) {
   if (!allowedHosts?.length || allowedHosts.includes('*')) throw new Error('Explicit MCP hosts are required');
   if (allowedOrigins.includes('*')) throw new Error('Wildcard MCP origins are not allowed');
-  validateToken(getToken());
+  networkList(access.settings().allowedClientCidrs);
   const hosts = new Set(allowedHosts.map(h => h.toLowerCase()));
   const origins = new Set(allowedOrigins);
-  const clients = new BlockList();
-  if (!allowedClientCidrs.length) throw new Error('At least one client network is required');
-  for (const cidr of allowedClientCidrs) {
-    const [address, prefix] = cidr.split('/');
-    const family = isIP(address);
-    const bits = Number(prefix);
-    if (!family || prefix === undefined || !Number.isInteger(bits) || bits < 1 || bits > (family === 4 ? 32 : 128)) throw new Error('Invalid client network');
-    clients.addSubnet(address, bits, family === 4 ? 'ipv4' : 'ipv6');
-  }
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     const address = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+    let settings;
+    try { settings = access.settings(); } catch { return res.status(503).json({error:'Access settings unavailable'}); }
+    if (!settings.enabled) return res.status(403).json({error:'Remote access is disabled'});
+    const clients = networkList(settings.allowedClientCidrs);
     if (!clients.check(address, isIP(address) === 6 ? 'ipv6' : 'ipv4')) return res.status(403).json({ error: 'Client network is not allowed' });
     res.set('X-Content-Type-Options', 'nosniff');
     if (!hosts.has((req.headers.host || '').toLowerCase())) return res.status(403).json({ error: 'Unrecognized MCP host' });
@@ -41,20 +28,22 @@ export function createMcpHttpApp({ store, getToken, allowedHosts, allowedOrigins
     next();
   });
   app.all('/mcp', (req, res, next) => {
-    const match = /^Bearer ([A-Za-z0-9_-]{43,256})$/.exec(req.headers.authorization || '');
-    let expected;
-    try { expected = validateToken(getToken()); }
+    const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization || '');
+    let policy;
+    try { policy = match && access.verify(match[1]); }
     catch { return res.status(503).json({ error: 'MCP authentication is unavailable' }); }
-    if (!match || !timingSafeEqual(digest(match[1]), digest(expected))) {
-      res.set('WWW-Authenticate', 'Bearer realm="margin-mcp"');
-      return res.status(401).json({ error: 'A valid MCP bearer token is required' });
+    if (!policy) {
+      res.set('WWW-Authenticate', 'Bearer realm="margin-mcp", error="invalid_token"');
+      return res.status(401).json({ error: 'Token is invalid, expired, or revoked. Renew from local access settings.' });
     }
+    res.locals.policy = policy;
+    res.locals.getPolicy = () => access.verify(match[1]);
     next();
   });
   app.post('/mcp', express.json({ limit: '2mb' }), async (req, res) => {
     // Each request owns its server and transport. Never share transport state
     // across clients. The store is shared; writes have revision checks.
-    const server = createMcpServer(store);
+    const server = createMcpServer(store, { policy:res.locals.policy, getPolicy:res.locals.getPolicy });
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

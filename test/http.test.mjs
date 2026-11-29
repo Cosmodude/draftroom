@@ -16,6 +16,14 @@ test('HTTP saves, images, and browser origin boundaries',async()=>{
     assert.equal((await fetch(`${base}/api/status`)).status,200);
     assert.equal((await fetch(`${base}/api/documents`,{headers:{Origin:'https://untrusted.example'}})).status,403);
     const list=await (await fetch(`${base}/api/documents`)).json();assert.equal(list.length,3);
+    const accessState=await (await fetch(`${base}/api/access`)).json();assert.equal(accessState.enabled,false);
+    const grantResponse=await fetch(`${base}/api/access/tokens`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:'API test',role:'review',ttlHours:1,documentIds:[list[0].id]})});
+    assert.equal(grantResponse.status,201);const issued=await grantResponse.json();assert.equal(issued.grant.role,'review');
+    assert.ok(issued.grant.expiresAt-issued.grant.createdAt===3600000);
+    const publicState=await (await fetch(`${base}/api/access`)).json();assert.ok(!JSON.stringify(publicState).includes(issued.token));
+    const renewed=await (await fetch(`${base}/api/access/tokens/${issued.grant.id}/renew`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ttlHours:24})})).json();assert.notEqual(issued.token,renewed.token);
+    assert.equal((await fetch(`${base}/api/access/tokens/${issued.grant.id}`,{method:'DELETE'})).status,200);
+    const revoked=await (await fetch(`${base}/api/access`)).json();assert.equal(revoked.tokens[0].status,'revoked');
     const paper=await (await fetch(`${base}/api/documents/${list.find(d=>d.kind==='paper').id}`)).json();
     const put=await fetch(`${base}/api/documents/${paper.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...paper,title:'Saved over HTTP'})});assert.equal(put.status,200);
     const stale=await fetch(`${base}/api/documents/${paper.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(paper)});assert.equal(stale.status,409);

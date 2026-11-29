@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 const url = new URL(process.env.MARGIN_MCP_URL || 'https://127.0.0.1:4311/mcp');
 if (url.protocol !== 'https:') throw new Error('An HTTPS MCP URL is required');
-const token = readFileSync(resolve(process.env.MARGIN_MCP_TOKEN_FILE || '.margin/remote/token'), 'utf8').trim();
+if (!process.env.MARGIN_MCP_TOKEN_FILE) throw new Error('Set MARGIN_MCP_TOKEN_FILE to a current expiring token issued in local Access settings.');
+const token = readFileSync(resolve(process.env.MARGIN_MCP_TOKEN_FILE), 'utf8').trim();
 const client = new Client({ name: 'margin-remote-check', version: '0.1.0' });
 try {
   await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));

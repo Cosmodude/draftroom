@@ -9,7 +9,8 @@ import { createServer as createNetServer } from 'node:net';
 import { request as httpsRequest } from 'node:https';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { createMcpHttpApp, validateToken } from '../server/mcp-http-app.mjs';
+import { createMcpHttpApp } from '../server/mcp-http-app.mjs';
+import { openAccessStore, networkList } from '../server/remote-access.mjs';
 import { openStore, plainDoc } from '../server/store.mjs';
 
 async function freePort() {
@@ -38,10 +39,10 @@ function trustedFetch(ca) {
   };
 }
 
-test('remote MCP fails closed without strong authentication or explicit hosts', () => {
-  assert.throws(() => validateToken('short'), /token/);
-  assert.throws(() => createMcpHttpApp({ allowedHosts: ['*'], getToken: () => randomBytes(32).toString('base64url') }), /hosts/);
-  assert.throws(() => createMcpHttpApp({ allowedHosts: ['localhost:4311'], getToken: () => '' }), /token/);
+test('remote MCP requires explicit hosts and valid client networks', () => {
+  assert.throws(() => createMcpHttpApp({ allowedHosts:['*'] }),/hosts/);
+  assert.throws(() => networkList(['0.0.0.0/0']),/network/);
+  assert.throws(() => networkList(['not-an-ip/24']),/network/);
 });
 
 test('HTTPS MCP authenticates each request, isolates editor routes, and supports concurrent authoring clients', async () => {
@@ -49,8 +50,10 @@ test('HTTPS MCP authenticates each request, isolates editor routes, and supports
   const port = await freePort();
   const env = { ...process.env, MARGIN_DATA_DIR: dir, MARGIN_MCP_NAME: 'localhost', MARGIN_MCP_PORT: String(port) };
   execFileSync(process.execPath, ['scripts/setup-remote-mcp.mjs'], { env, stdio: 'pipe' });
-  const tokenFile = join(dir,'remote/token');
-  const token = readFileSync(tokenFile,'utf8').trim();
+  const access=openAccessStore(dir);
+  access.updateSettings({enabled:true,allowedClientCidrs:['127.0.0.1/32']});
+  const issued=access.issue({label:'Test author',role:'write',ttlHours:24,documentIds:null});
+  const token=issued.token;
   const ca = readFileSync(join(dir,'remote/server-cert.pem'));
   const fetch = trustedFetch(ca);
   const url = new URL(`https://127.0.0.1:${port}/mcp`);
@@ -72,6 +75,8 @@ test('HTTPS MCP authenticates each request, isolates editor routes, and supports
     assert.equal((await post({ Origin: 'https://attacker.example' })).status, 403);
     assert.equal((await post({ Host: 'attacker.example' })).status, 403);
     assert.equal((await fetch(`${url.origin}/api/documents`, { headers })).status, 404);
+    assert.equal((await fetch(`${url.origin}/api/access`, { headers })).status, 404);
+    assert.equal((await fetch(`${url.origin}/api/access/tokens`, { method:'POST', headers, body:'{}' })).status, 404);
     assert.equal((await fetch(`${url.origin}/`, { headers })).status, 404);
     assert.equal((await fetch(`${url.origin}/assets/local/a.png`, { headers })).status, 404);
     assert.equal((await fetch(url, { method:'GET', headers })).status, 405);
@@ -104,15 +109,18 @@ test('HTTPS MCP authenticates each request, isolates editor routes, and supports
     const read = await clients[0].callTool({ name:'read_document', arguments:{id:drafts[0].id} });
     assert.equal(JSON.parse(read.content[0].text).text,'Edited through authenticated HTTPS');
     // Rotation is read from disk on every request, without server restart.
-    execFileSync(process.execPath, ['scripts/setup-remote-mcp.mjs','--rotate-token'], { env, stdio:'pipe' });
+    const newToken=access.renew(issued.grant.id,1).token;
     assert.equal((await post()).status,401);
-    const newToken = readFileSync(tokenFile,'utf8').trim();
     assert.equal((await post({ Authorization:`Bearer ${newToken}` })).status,200);
+    access.revoke(issued.grant.id);
+    assert.equal((await post({ Authorization:`Bearer ${newToken}` })).status,401);
+    access.updateSettings({enabled:false,allowedClientCidrs:['127.0.0.1/32']});
+    assert.equal((await post()).status,403);
   } finally {
     await Promise.all(clients.map(client => client.close()));
     processServer.kill();
     await new Promise(r => processServer.once('close',r));
-    store.close();
+    store.close(); access.close();
     rmSync(dir,{recursive:true,force:true});
   }
 });
@@ -120,13 +128,15 @@ test('HTTPS MCP authenticates each request, isolates editor routes, and supports
 test('remote MCP rejects clients outside its configured network even with a valid token', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'margin-network-'));
   const store = openStore(dir);
-  const token = randomBytes(32).toString('base64url');
-  const app = createMcpHttpApp({ store, getToken: () => token, allowedHosts: ['localhost'], allowedClientCidrs: ['192.0.2.0/24'] });
+  const access=openAccessStore(dir);
+  access.updateSettings({enabled:true,allowedClientCidrs:['192.0.2.0/24']});
+  const {token}=access.issue({label:'Network test'});
+  const app=createMcpHttpApp({store,access,allowedHosts:['localhost']});
   const listener = app.listen(0, '127.0.0.1');
   try {
     await new Promise(r => listener.once('listening',r));
     const result = await fetch(`http://127.0.0.1:${listener.address().port}/mcp`, { method:'POST', headers:{Authorization:`Bearer ${token}`,Host:'localhost','X-Forwarded-For':'192.0.2.10'} });
     assert.equal(result.status,403);
     assert.equal((await result.json()).error,'Client network is not allowed');
-  } finally { await new Promise(r => listener.close(r)); store.close(); rmSync(dir,{recursive:true,force:true}); }
+  } finally { await new Promise(r => listener.close(r)); store.close(); access.close(); rmSync(dir,{recursive:true,force:true}); }
 });
