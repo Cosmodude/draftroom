@@ -2,7 +2,7 @@
 
 Browser (React + Tiptap + KaTeX) → same-origin Express server → SQLite + local image files.
 
-Local MCP client → stdio MCP server → the same SQLite database. The MCP tool surface is deliberately asymmetric: read paper/evidence, search evidence, create comments; no paper edits. This does not sandbox an agent that separately has filesystem access.
+Local MCP client → stdio MCP server → the same SQLite database. The MCP tool surface supports creating documents, reading papers/evidence, searching evidence, editing with optimistic revision checks, and creating comments. Authoring tools require an explicit authoring task; review instructions use comment tools. The connection grants authoring access and does not sandbox an agent that separately has filesystem access.
 
 Optional checker → installed Ollama CLI → loopback Ollama daemon → JSON findings → the same review validator used by HTTP and MCP.
 

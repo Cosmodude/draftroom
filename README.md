@@ -26,7 +26,7 @@ For development, run `MARGIN_ORIGIN=http://127.0.0.1:5173 npm run server` and `n
 - Editable line plots from numeric CSV (x plus up to six series), and locally uploaded/pasted raster images.
 - Import `.txt`, `.md` and `.csv` files as research evidence. Markdown imports currently remain plain text.
 - Human and agent comments, exact-passage anchors, resolve/reopen, evidence citations, and stale-review indicators.
-- A stdio MCP server with read/search/comment tools; **no manuscript editing tool**.
+- A stdio MCP server with create/edit/read/search/comment tools. Edits require the current document revision; review comments never rewrite the paper.
 - Optional explicit local-model checking with Ollama, lexical evidence retrieval, validated source quotations, and atomic review batches.
 - Document JSON export. Browser Print produces a clean printable paper; images are stored separately and are not embedded in JSON exports.
 
@@ -50,7 +50,9 @@ Start the web app once to create the sample workspace. Configure your MCP client
 
 Use an absolute data path shared with the web server. Otherwise, a different working directory creates a different database. `node` must be Node 24+ on the client's PATH; an absolute Node path also works.
 
-Tools: `list_documents`, `read_document`, `search_evidence`, `list_comments`, `add_comment`.
+Tools: `list_documents`, `create_document`, `read_document`, `update_document`, `search_evidence`, `list_comments`, `add_comment`.
+
+For authoring, ask the agent to create a new document or read and update an existing one. `update_document` takes the complete updated document and its current revision; stale writes fail. For review-only work, instruct the agent to use `add_comment` instead of editing. The MCP connection now grants authoring access, so connect only trusted clients.
 
 Example instruction for your **local** agent:
 
@@ -69,6 +71,14 @@ MARGIN_OLLAMA_MODEL=your-installed-model npm start
 Click **Check paper**. Margin checks that the model is installed, pins the CLI connection to loopback, disables Ollama cloud via its environment, and rejects cloud-named models. For strict offline use, also disable cloud on the running Ollama daemon and block its network egress. The CLI itself talks to the local Ollama service; “no API” here means no hosted inference API or API keys, not absence of internal local protocols.
 
 The runner currently sends up to six lexically matched evidence documents (12,000 characters each), and supports papers up to 40,000 characters. It has a three-minute timeout. All findings are validated before any are committed. Invalid JSON, stale revisions, missing or fabricated quotes fail the batch. Model conclusions remain suggestions: matching a quote does **not** prove entailment, numeric correctness, or scientific validity.
+
+## Exercise agent authoring through MCP
+
+```sh
+node scripts/create-paper-skeleton.mjs
+```
+
+This connects a real stdio MCP client, creates a new paper skeleton, reads and edits it to revision 2, verifies a stale edit is rejected, searches evidence, and adds an anchored review comment. It preserves existing documents. Each invocation intentionally creates a new draft. The skeleton contains placeholder sections and three LaTeX equations, with no invented results or citations. A matching `.tex` source and a machine-readable test report are saved under the local data directory (`.margin/exports/` and `.margin/mcp-authoring-report.json` by default). Reload the web app after external authoring to see new papers or edits; automatic synchronization of open drafts is not implemented yet.
 
 ## Storage and self-hosting
 
