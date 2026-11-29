@@ -1,7 +1,7 @@
 import { paragraph, plainDoc } from './store.mjs';
 export function seed(store) {
   if (store.list().length) return;
-  store.create({ title: 'Bench notes · illustrative dataset', kind: 'note', content: plainDoc('DEMO DATA — these are invented values for exploring Margin, not research findings.\nA fictional bench study compares drag parallel and perpendicular to a block. At 20 mm depth, parallel drag is 0.42 N and perpendicular drag is 0.71 N.\nOnly one measurement per orientation was collected. There are no repeat trials, error bars, or confidence intervals. A claim of statistical significance is not supported by these notes.') });
+  store.create({ title: 'Bench notes · illustrative dataset', kind: 'note', content: plainDoc('DEMO DATA — these are invented values for exploring Draftroom, not research findings.\nA fictional bench study compares drag parallel and perpendicular to a block. At 20 mm depth, parallel drag is 0.42 N and perpendicular drag is 0.71 N.\nOnly one measurement per orientation was collected. There are no repeat trials, error bars, or confidence intervals. A claim of statistical significance is not supported by these notes.') });
   store.create({ title: 'Drag measurements · example.csv', kind: 'result', content: plainDoc('DEMO DATA — illustrative only.\ndepth_mm,parallel_N,perpendicular_N\n10,0.21,0.34\n20,0.42,0.71\n30,0.64,1.06\n40,0.88,1.43') });
   store.create({ title: 'Directional drag in granular media', kind: 'paper', content: { type: 'doc', content: [
     paragraph('EXAMPLE PAPER · ILLUSTRATIVE DATA'),

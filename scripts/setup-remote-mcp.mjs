@@ -29,7 +29,7 @@ const tlsKey = join(dir, 'server-key.pem');
 const tlsCert = join(dir, 'server-cert.pem');
 const previousUmask = process.umask(0o077);
 try {
-  execFileSync('openssl', ['req','-x509','-newkey','rsa:3072','-sha256','-nodes','-keyout',tlsKey,'-out',tlsCert,'-days','365','-subj','/CN=Margin MCP','-addext',`subjectAltName=${[...names.map(n=>`DNS:${n}`),...addresses.map(a=>`IP:${a}`)].join(',')}`,'-addext','extendedKeyUsage=serverAuth'], { stdio: ['ignore','pipe','pipe'] });
+  execFileSync('openssl', ['req','-x509','-newkey','rsa:3072','-sha256','-nodes','-keyout',tlsKey,'-out',tlsCert,'-days','365','-subj','/CN=Draftroom MCP','-addext',`subjectAltName=${[...names.map(n=>`DNS:${n}`),...addresses.map(a=>`IP:${a}`)].join(',')}`,'-addext','extendedKeyUsage=serverAuth'], { stdio: ['ignore','pipe','pipe'] });
 } finally { process.umask(previousUmask); }
 chmodSync(tlsKey, 0o600);
 // The certificate is public; never copy server-key.pem to a client.

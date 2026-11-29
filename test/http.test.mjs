@@ -11,7 +11,7 @@ test('HTTP saves, images, and browser origin boundaries',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'margin-http-'));
   const server=spawn(process.execPath,[resolve('server/index.mjs')],{env:{...process.env,PORT:String(port),MARGIN_DATA_DIR:dir,MARGIN_ORIGIN:`http://127.0.0.1:${port}`},stdio:['ignore','pipe','pipe']});
   try{
-    await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Server did not start')),10000);server.once('error',reject);server.once('exit',code=>reject(new Error(`Server exited ${code}`)));server.stdout.on('data',b=>{if(String(b).includes('Margin is ready')){clearTimeout(timeout);resolve();}});});
+    await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Server did not start')),10000);server.once('error',reject);server.once('exit',code=>reject(new Error(`Server exited ${code}`)));server.stdout.on('data',b=>{if(String(b).includes('Draftroom is ready')){clearTimeout(timeout);resolve();}});});
     const base=`http://127.0.0.1:${port}`;
     assert.equal((await fetch(`${base}/api/status`)).status,200);
     assert.equal((await fetch(`${base}/api/documents`,{headers:{Origin:'https://untrusted.example'}})).status,403);

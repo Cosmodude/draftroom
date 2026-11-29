@@ -48,4 +48,4 @@ const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
 app.use(express.static(join(root,'dist')));
 app.get('/',(req,res)=>res.sendFile(join(root,'dist/index.html')));
 app.use((err,req,res,next)=>res.status(/changed elsewhere|stale/.test(err.message)?409:400).json({error:err.message}));
-app.listen(port,process.env.HOST || '127.0.0.1',()=>console.log(`Margin is ready at ${origin}`));
+app.listen(port,process.env.HOST || '127.0.0.1',()=>console.log(`Draftroom is ready at ${origin}`));

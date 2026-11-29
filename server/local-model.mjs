@@ -14,7 +14,7 @@ const run = (args, input = '') => new Promise((resolve, reject) => {
 });
 export async function checkLocally(store, id) {
   const model = process.env.MARGIN_OLLAMA_MODEL;
-  if (!model) throw new Error('Connect an MCP agent, or start Margin with MARGIN_OLLAMA_MODEL set to an installed local model.');
+  if (!model) throw new Error('Connect an MCP agent, or start Draftroom with MARGIN_OLLAMA_MODEL set to an installed local model.');
   if (!/^[a-zA-Z0-9._:/-]+$/.test(model) || /cloud/i.test(model)) throw new Error('Choose a local model, not a cloud model.');
   // Require a preinstalled model; never silently download one on a check.
   const installed = await run(['list']);

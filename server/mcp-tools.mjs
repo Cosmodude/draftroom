@@ -17,7 +17,7 @@ export function scopedStore(store, policy) {
   };
 }
 export function createMcpServer(store, { policy = {role:'write',documentIds:null}, getPolicy = () => policy } = {}) {
-  const server = new McpServer({name:'margin',version:'0.1.0'});
+  const server = new McpServer({name:'draftroom',version:'0.1.0'});
   const reply = value => ({content:[{type:'text',text:JSON.stringify(value)}]});
   const register = (name,description,schema,fn,role='read',allDocuments=false) => {
     if (ranks[policy.role] < ranks[role] || (allDocuments && policy.documentIds !== null)) return;
