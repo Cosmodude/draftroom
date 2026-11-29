@@ -60,6 +60,12 @@ Example instruction for your **local** agent:
 
 The MCP integration follows the [official SDK](https://ts.sdk.modelcontextprotocol.io/server). A cloud-connected client can send everything it reads to its provider; Margin cannot govern that client's model settings.
 
+## Remote agents (editor stays local)
+
+An authenticated **HTTPS Streamable HTTP MCP** listener is available separately from the editor. Run `npm run mcp:setup` to generate local credentials, then `npm run mcp:http` to start it on port 4311. Remote clients need the bearer token, certificate trust, and an allowed network address. The editor remains on loopback port 4310; none of its routes are exposed by the MCP listener.
+
+See [remote connection setup](docs/remote-mcp.md) for client configuration, token rotation, and network limits. This is static-token authentication for clients with custom-header support, not an OAuth login integration.
+
 ## Optional local inference
 
 Install [Ollama](https://docs.ollama.com/) and explicitly download a local model suitable for your machine. Then:

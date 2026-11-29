@@ -13,7 +13,10 @@
     "build": "vite build",
     "start": "node server/index.mjs",
     "mcp": "node server/mcp.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "mcp:setup": "node scripts/setup-remote-mcp.mjs",
+    "mcp:http": "node server/mcp-http.mjs",
+    "mcp:check": "node scripts/check-remote-mcp.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.0",
