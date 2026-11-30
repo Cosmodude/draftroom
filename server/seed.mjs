@@ -13,6 +13,6 @@ export function seed(store) {
     {type:'chart',attrs:{csv:'Depth (mm),Parallel (N),Perpendicular (N)\n10,0.21,0.34\n20,0.42,0.71\n30,0.64,1.06\n40,0.88,1.43',caption:'Illustrative drag measurements. No repeat trials.'}},
     {type:'heading',attrs:{level:2},content:[{type:'text',text:'What remains uncertain'}]},
     paragraph('These observations suggest a direction-dependent response. Repeat trials are needed to estimate uncertainty before making a stronger claim.'),
-    paragraph('Select a passage to leave a comment. Import your own research notes and results into Evidence, then ask a local agent to review this paper through MCP.')
+    paragraph('Select a passage to leave a comment. Use Import evidence to add your research notes and results, then ask a local agent to review this paper through MCP.')
   ]} });
 }
