@@ -26,11 +26,18 @@
 
 ## See it in action
 
-[![Draftroom showing a paper, a LaTeX equation, a graph, and an agent's cited review comment](docs/assets/workspace.png)](docs/assets/draftroom-demo.mp4)
+https://github.com/user-attachments/assets/7d6d69ab-b6d6-4529-8098-e5586da9a192
 
-**[▶ Watch the 40-second demo](docs/assets/draftroom-demo.mp4)** · Writing → equation → graph → evidence check → comment. Includes focused zooms and typing audio.
+**40 seconds.** Writing → equation → graph → evidence check → comment. Turn on sound for the typing audio. [Download the MP4](https://github.com/Cosmodude/draftroom/raw/refs/heads/main/docs/assets/draftroom-demo.mp4).
 
 The demo uses illustrative data. An agent checks a statistical-significance claim against notes recording only one trial, then leaves a cited comment without changing the paper. The review shown uses a real MCP connection.
+
+<details>
+<summary><strong>Workspace at a glance</strong></summary>
+
+![Draftroom showing a paper, a LaTeX equation, a graph, and an agent's cited review comment](docs/assets/workspace.png)
+
+</details>
 
 ## A notebook that understands research
 
