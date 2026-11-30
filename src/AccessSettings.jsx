@@ -15,7 +15,7 @@ export default function AccessSettings({documents}) {
   function showToken(result){setIssued(result);setCopied(false);}
   return <section className="access-settings" aria-label="Remote agent access">
     <h3><Shield size={17}/>Remote agent access</h3>
-    <p>Control which agents can reach your research. The editor and these settings stay local.</p>
+    <p>Control which agents can reach your papers. The editor and these settings stay local.</p>
     {error&&<p role="alert" className="access-error">{error}</p>}
     {message&&<p role="status" className="access-message">{message}</p>}
     {!data?<p>Loading access settings…</p>:<>
@@ -33,7 +33,7 @@ export default function AccessSettings({documents}) {
         <div className="access-columns"><label className="field-label">Permissions<select aria-label="Token permissions" value={role} onChange={e=>setRole(e.target.value)}>{Object.entries(roles).map(([value,name])=><option key={value} value={value}>{name}</option>)}</select></label><label className="field-label">Valid for<select aria-label="Token lifetime" value={ttlHours} onChange={e=>setTtlHours(Number(e.target.value))}>{durations.map(([v,name])=><option key={v} value={v}>{name}</option>)}</select></label></div>
         <label className="field-label">Document access<select aria-label="Document access" value={scope} onChange={e=>setScope(e.target.value)}><option value="selected">Selected documents only</option><option value="all">All current and future documents</option></select></label>
         {scope==='selected'&&<div className="document-permissions">{documents.map(doc=><label className="access-checkbox" key={doc.id}><input type="checkbox" checked={selected.includes(doc.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,doc.id]:ids.filter(id=>id!==doc.id))}/><span>{doc.title}<small>{doc.kind}</small></span></label>)}</div>}
-        <p className="muted">Include evidence documents the agent needs to read. Author access can edit selected documents; creating new ones requires all-document access. Existing comments belong to their paper; restricted citation links are omitted.</p>
+        <p className="muted">The agent accesses research notes through its own tools. Author access can edit selected documents; creating new ones requires all-document access. Existing comments belong to their paper; restricted citation links are omitted.</p>
         <button className="secondary" disabled={busy||!label.trim()||(scope==='selected'&&!selected.length)} onClick={()=>action(async()=>{showToken(await request('/tokens','POST',{label,role,ttlHours,documentIds:scope==='all'?null:selected}));setLabel('');})}>Create expiring token</button>
       </div>
       {issued&&<div className="issued-token" role="status"><strong>Save this token now</strong><p>It is shown only until you close these settings. Expires {new Date(issued.grant.expiresAt).toLocaleString()}.</p><input type="password" aria-label="New access token" readOnly value={issued.token}/><button className="secondary" onClick={async()=>{try{await navigator.clipboard.writeText(issued.token);setCopied(true);}catch{setError('Copy failed. Select the token field and copy it manually.');}}}>{copied?<Check size={14}/>:<Copy size={14}/>} {copied?'Copied':'Copy token'}</button><button onClick={()=>setIssued(null)}>Dismiss secret</button></div>}

@@ -15,7 +15,7 @@ test('HTTP saves, images, and browser origin boundaries',async()=>{
     const base=`http://127.0.0.1:${port}`;
     assert.equal((await fetch(`${base}/api/status`)).status,200);
     assert.equal((await fetch(`${base}/api/documents`,{headers:{Origin:'https://untrusted.example'}})).status,403);
-    const list=await (await fetch(`${base}/api/documents`)).json();assert.equal(list.length,3);
+    const list=await (await fetch(`${base}/api/documents`)).json();assert.equal(list.length,1);assert.equal(list[0].kind,'paper');
     const accessState=await (await fetch(`${base}/api/access`)).json();assert.equal(accessState.enabled,false);
     const grantResponse=await fetch(`${base}/api/access/tokens`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:'API test',role:'review',ttlHours:1,documentIds:[list[0].id]})});
     assert.equal(grantResponse.status,201);const issued=await grantResponse.json();assert.equal(issued.grant.role,'review');

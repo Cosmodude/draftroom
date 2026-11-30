@@ -12,7 +12,7 @@ Open **Access & local settings** from the document sidebar's bottom-right button
 - **Allowed computers or networks:** one CIDR per line. Use an IPv4 `/32` for one agent computer; `/24` permits a subnet. Socket addresses are checked, not forwarded headers.
 - **Agent name:** identifies a grant in the local token list.
 - **Permissions:** Read only; Read & comment; or Author.
-- **Document access:** selected papers/notes/results, or all current and future documents. Include evidence the agent should be allowed to read. Author access with selected documents can edit those documents, but cannot create new ones; creation requires all-document author access.
+- **Document access:** selected papers/notes/results, or all current and future documents. Research notes can stay in the agent's own tools; no import into the editor is required. Author access with selected documents can edit those documents, but cannot create new ones; creation requires all-document author access.
 - **Lifetime:** 1 hour, 8 hours, 24 hours (default), 7 days, or 30 days. The server rejects lifetimes above 30 days or below one hour. There is no permanent option.
 - **Renew:** issues a new random secret with the same permissions/documents and chosen lifetime. The old secret stops working immediately, even before its previous expiry.
 - **Revoke:** permanently invalidates that grant; create a new grant to restore access.
